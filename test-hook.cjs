@@ -9,5 +9,8 @@ try {
  assert.equal(hook(e,{...ctx,sessionKey:'other'}),undefined);
  const p=hook(e,ctx).payload;assert.deepEqual(p.tools,e.payload.tools);
  assert.equal(p.input[0].content[1].type,'input_audio');assert(!JSON.stringify(p).includes(id));
+ fs.truncateSync(file,65*32000+44);
+ assert.equal(Buffer.from(hook(e,ctx).payload.input[0].content[1].audio_url.split(',')[1],'base64').length,65*32000+44);
+ fs.truncateSync(file,65*32000+45);assert.throws(()=>hook(e,ctx),/expired/);
  assert.equal(fs.readFileSync(file+'.seen','utf8'),'1');console.log('Audio hook OK');
 } finally {for(const f of [file,file+'.seen'])if(fs.existsSync(f))fs.unlinkSync(f)}

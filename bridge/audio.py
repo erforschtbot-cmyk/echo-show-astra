@@ -26,13 +26,13 @@ class STT(socketserver.StreamRequestHandler):
   peer=self.client_address[0];take(peer,'');buf=bytearray();start=time.monotonic()
   try:
    with socket.create_connection(('127.0.0.1',10302),10) as s,s.makefile('rb') as r:
-    for i in range(1600):
+    for i in range(4096):
      typ,d,p,raw=frame(self.rfile)
      if typ not in ('transcribe','audio-start','audio-chunk','audio-stop') or time.monotonic()-start>20:return
      if typ=='audio-chunk':
       if (d.get('rate'),d.get('width'),d.get('channels'))!=(16000,2,1):return
       buf.extend(p)
-      if len(buf)>32000*35:return
+      if len(buf)>32000*65:return
      s.sendall(raw)
      if typ=='audio-stop':break
     else:return

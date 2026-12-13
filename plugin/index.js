@@ -11,7 +11,7 @@ module.exports={id:'show-voice-audio',name:'Show Voice Audio',register(api){
   const file=root+'/'+match[1];
   if(!fs.existsSync(file))return;
   if(e.runtime!=='embedded'||!String(e.model).includes('gpt-6.3-astra')||!Array.isArray(u.content))throw Error('Show audio: wrong runtime');
-  const st=fs.lstatSync(file);if(!st.isFile()||st.uid!==process.getuid()||st.size>1200000||Date.now()-st.mtimeMs>120000)throw Error('Show audio expired');
+  const st=fs.lstatSync(file);if(!st.isFile()||st.uid!==process.getuid()||st.size>65*32000+44||Date.now()-st.mtimeMs>120000)throw Error('Show audio expired');
   const wav=fs.readFileSync(file);if(wav.toString('ascii',0,4)!=='RIFF')throw Error('Invalid WAV');
   const part=u.content.find(x=>typeof x.text==='string'&&x.text.includes(match[0]));if(!part)throw Error('Missing audio marker');
   part.text=part.text.replace(/SHOWWAV_[a-f0-9]{32}[^\n]*/, 'Aktuelle Nutzerfrage als Audio vom Echo Show. Auf Deutsch knapp antworten. Nutze bei Bedarf deine Werkzeuge. Bei Unklarheit nachfragen.');

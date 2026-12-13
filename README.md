@@ -6,10 +6,17 @@ Alternative Sprachverarbeitung für einen TECHO5 Echo Show 5. Eindeutige Schaltb
 
 ## 1. Basis und Sicherheit
 
-- Wer bei null beginnt, folgt zuerst der [Basisanleitung für den Echo Show](https://github.com/erforschtbot-cmyk/echo-dot-jarvis/blob/f0b0901f60c8852cd84c107c1902435b91ad0b58/docs/START-HERE.md). Erst weitermachen, wenn Wakeword, lokales STT, Piper, Geräteverwaltung, Raumzuordnung und reales Schalten am Show funktionieren. Andere Echos behalten ihre bisherigen Endpunkte.
+- Wer bei null beginnt, folgt zuerst der [Basisanleitung für den Echo Show](https://github.com/erforschtbot-cmyk/echo-dot-jarvis/blob/7303f157f640a7965646df33e8f95491a75bfeed/docs/START-HERE.md). Erst weitermachen, wenn Wakeword, lokales STT, Piper, Geräteverwaltung, Raumzuordnung und reales Schalten am Show funktionieren. Andere Echos behalten ihre bisherigen Endpunkte.
 - Vorherige Show-Einstellungen (STT, LLM-URL, Modell), Gateway-Konfiguration und Plugin-Listen privat sichern. Keine Schlüssel ins Repository kopieren. Der Show braucht einen eigenen eindeutigen Bearer unter `device_tokens` → `echo-show-5` in `~/.config/echo-dot-jarvis/proxy.json` (43–128 Zeichen aus Buchstaben, Ziffern, `_` und `-`, Modus 0600). Derselbe Geräteschlüssel bleibt im Show, niemals das Gateway-Token.
 - **Nur im isolierten, vertrauenswürdigen Netz betreiben.** HTTP und Wyoming zwischen Show und Bridge sind unverschlüsselt; Wyoming ist nicht authentifiziert. Firewall vor Start auf den Show beschränken, keine Portfreigabe ins Internet. Die IP ordnet nur den Audiopuffer zu. Der Geräteschlüssel identifiziert keine sprechende Person. Wer am Show sprechen kann, kann Agentenwerkzeuge anfordern. Voice-Rechte auf das Nötige begrenzen, Freigaben nicht abschalten. Der Gateway-Bearer ist privilegiert. Das Plugin erhält technische Berechtigungen für Gesprächsdaten und Modellanfragen: Quelltext vor Aktivierung prüfen.
 - Audio nicht lokal abgefangener Anfragen wird an OpenAI gesendet. Die Bridge verwendet kurzzeitig RAM und `/dev/shm` (bei Absturz können Dateien zurückbleiben). Die Sitzung speichert die vorläufige Parakeet-Mitschrift samt technischer Kennung und Antworten. Die Mitschrift kann vom Gehörten abweichen. Anbieter-, Protokoll- und Aufbewahrungseinstellungen separat prüfen.
+
+**Nachhören vor der Umstellung prüfen:** Für Show 5 Gen 1 / CHECKERS im Direktmodus
+[Jarvis-Sprachbeginn samt Host-Empfänger einrichten und testen](https://github.com/erforschtbot-cmyk/echo-dot-jarvis/tree/7303f157f640a7965646df33e8f95491a75bfeed/host/show-onset).
+Ist die Basis schon eingerichtet, vorhandenes Add-on und Dienst weiterverwenden,
+nicht doppelt installieren. Mikrofonrecht nur mit Zustimmung. Weder Home Assistant
+noch eine Änderung der Originalfirmware ist nötig. Die 5/60-Einstellungen allein
+verlängern eine Nachfrage nicht.
 
 ## 2. Host vorbereiten
 
@@ -68,7 +75,7 @@ systemctl --user enable --now echo-show-astra.service
 systemctl --user status echo-show-astra.service
 ```
 
-Bei Startfehlern nicht umstellen. Im TECHO5-Direktmodus des Shows STT auf `HOST_LAN_IP:10314`, LLM-Basis auf `http://HOST_LAN_IP:18794/v1`, Modell auf `openclaw/voice` setzen. Geräteschlüssel, Wakeword und Piper beibehalten. Beide Endpunkte gemeinsam ändern. Keine Änderungen an anderen Sprachgeräten.
+Bei Startfehlern nicht umstellen. Im TECHO5-Direktmodus des Shows STT auf `HOST_LAN_IP:10314`, LLM-Basis auf `http://HOST_LAN_IP:18794/v1`, Modell auf `openclaw/voice` setzen. Geräteschlüssel, Wakeword und Piper beibehalten. Beide Endpunkte gemeinsam ändern. Nachhören 5 s, maximale Zuhörzeit 60 s, Antwortzeit 90 s und Satzendepause 1,2 s beibehalten. Nach dem Wechsel den Dienst `show-jarvis-onset` und den Sensor wie in der Basis prüfen. Keine Änderungen an anderen Sprachgeräten.
 
 ## 5. Abnahme
 
@@ -79,7 +86,26 @@ Bei Startfehlern nicht umstellen. Im TECHO5-Direktmodus des Shows STT auf `HOST_
 3. „Welche Wecker sind eingestellt?“ mit der Anzeige vergleichen. `echo calls`, `echo results` und abschließende Antwort prüfen. Einen kurzen Testtimer nur nach Zustimmung starten und am Show kontrollieren. Bei Zeitüberschreitung zuerst am Gerät nachsehen, nicht blind wiederholen.
 4. Freigegebenes Testlicht schalten, tatsächlichen Zustand prüfen und Ausgangszustand wiederherstellen. `local switch answered` bedeutet ohne Modellaufruf. Auch Statusfrage und normalen Dialog testen.
 
+5. Nach einer Antwort innerhalb von fünf Sekunden ohne Weckwort weiterreden,
+   mindestens zehn Sekunden sprechen und die Frage erst am Ende stellen.
+   In `journalctl --user -u show-jarvis-onset -f -o cat` auf `speech` und
+   `VOICE_ASSISTANT_STT_VAD_START` achten. Prüfen, ob Astra das Ende der Frage
+   beantwortet. Danach schweigen: Nachhören endet nach fünf Sekunden.
+   Nach Firmware-Updates wiederholen.
+
 ## Ablauf und Grenzen
+
+Nur beim Nachhören startet der Show die 60-Sekunden-Frist bei erkanntem
+Sprachbeginn neu. Nach „Hey Jarvis“ läuft sie ab Aktivierung; bei eindeutiger
+Stille kann der Empfänger nach rund fünf Sekunden beenden. Hintergrundgeräusche
+können das verhindern. Für Vorlauf und Satzende Zeit lassen. Das Add-on sendet
+nur Zustände; die Originalaufnahme geht über die separate Astra-Bridge.
+
+Die Bridge akzeptiert bis zu 65 Sekunden PCM (16 kHz, Mono, 16 Bit), das Plugin
+entsprechend bis zu 2.080.044 Byte WAV. Das ist Pufferreserve, keine zusätzliche
+Sprechzeit. Die 20 Sekunden für die Übertragung beginnen erst beim Versand der
+gepufferten Aufnahme. Bei älteren Installationen sowohl `bridge/audio.py` als auch
+`plugin/index.js` aktualisieren, Plugin neu laden, Bridge neu starten und testen.
 
 `bridge/audio.py` reicht Wyoming an Parakeet weiter und puffert eine Aufnahme kurz. `relay.py` prüft den Geräteschlüssel und schnelle lokale Befehle. `voice_session.py` koppelt die Anfrage mit einer zufälligen Kennung an eine temporäre WAV. `plugin/index.js` ersetzt den aktuellen Marker samt Mitschrift vor dem Modellversand durch Audio und einen kurzen Hinweis. Kein durchgehender Live-Stream. Leeres STT kann die Anfrage schon in der Firmware beenden.
 
