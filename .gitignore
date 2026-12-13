@@ -1,0 +1,8 @@
+__pycache__/
+*.wav
+*.pcm
+*.env
+*.log
+proxy.json
+openclaw.json
+*.sqlite*

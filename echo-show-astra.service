@@ -1,0 +1,15 @@
+[Unit]
+Description=TECHO5 Echo Show Astra Audio Bridge
+After=network-online.target
+[Service]
+WorkingDirectory=%h/echo-show-astra/bridge
+Environment=SHOW_BIND=127.0.0.1
+EnvironmentFile=%h/.config/echo-dot-jarvis/astra.env
+ExecStart=/usr/bin/python3 -B relay.py
+Restart=on-failure
+RestartSec=5
+LimitCORE=0
+UMask=0077
+NoNewPrivileges=true
+[Install]
+WantedBy=default.target
